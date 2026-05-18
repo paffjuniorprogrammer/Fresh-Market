@@ -5,12 +5,12 @@ importScripts('https://www.gstatic.com/firebasejs/9.22.0/firebase-messaging-comp
 // Initialize the Firebase app in the service worker by passing in the
 // messagingSenderId.
 firebase.initializeApp({
-  apiKey: "AIzaSyAyXcvufbiAIAyHBZwI3-QLELNDt1VdYe8",
-  authDomain: "potato-dashboard-fcm-777666.firebaseapp.com",
-  projectId: "potato-dashboard-fcm-777666",
-  storageBucket: "potato-dashboard-fcm-777666.firebasestorage.app",
-  messagingSenderId: "351902567984",
-  appId: "1:351902567984:web:0b0e474a8c42b4b8e327f5"
+  apiKey: "AIzaSyBTPxhcSEcaV_ZuuIb1xOOaexvg200mwn0",
+  authDomain: "fresh-market-f1ca6.firebaseapp.com",
+  projectId: "fresh-market-f1ca6",
+  storageBucket: "fresh-market-f1ca6.firebasestorage.app",
+  messagingSenderId: "78423179368",
+  appId: "PASTE_YOUR_WEB_APP_ID_HERE" // Paste your Web App ID here!
 });
 
 // Retrieve an instance of Firebase Messaging so that it can handle background
