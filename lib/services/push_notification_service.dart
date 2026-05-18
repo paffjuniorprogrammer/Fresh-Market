@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -50,7 +52,9 @@ class PushNotificationService {
     try {
       if (kIsWeb) {
         if (AppConstants.firebaseApiKey.isEmpty) {
-          debugPrint('Firebase Web API Key is missing. Skipping Push Notifications initialization.');
+          debugPrint(
+            'Firebase Web API Key is missing. Skipping Push Notifications initialization.',
+          );
           _firebaseReady = false;
           return;
         }
@@ -67,7 +71,9 @@ class PushNotificationService {
       }
 
       if (!kIsWeb) {
-        FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+        FirebaseMessaging.onBackgroundMessage(
+          firebaseMessagingBackgroundHandler,
+        );
       }
 
       await FirebaseMessaging.instance.requestPermission(
@@ -78,9 +84,12 @@ class PushNotificationService {
 
       // Listen for messages while the app is in the foreground
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        final title = message.notification?.title ?? message.data['title'] ?? 'New Notification';
+        final title =
+            message.notification?.title ??
+            message.data['title'] ??
+            'New Notification';
         final body = message.notification?.body ?? message.data['body'] ?? '';
-        
+
         NotificationService.instance.messengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text('$title\n$body'),
@@ -102,7 +111,7 @@ class PushNotificationService {
       final status = await FirebaseMessaging.instance.requestPermission();
       return status.authorizationStatus == AuthorizationStatus.authorized;
     }
-    
+
     final status = await FirebaseMessaging.instance.requestPermission();
     return status.authorizationStatus == AuthorizationStatus.authorized;
   }
@@ -167,7 +176,7 @@ class PushNotificationService {
     String? orderDetails,
   }) async {
     try {
-      await Supabase.instance.client.functions.invoke(
+      await _invokeEdgeFunction(
         AppConstants.notifyAdminOrderFunction,
         body: {
           'eventType': eventType,
@@ -214,7 +223,7 @@ class PushNotificationService {
     String? unit,
   }) async {
     try {
-      await Supabase.instance.client.functions.invoke(
+      await _invokeEdgeFunction(
         AppConstants.notifyClientEventFunction,
         body: {
           'eventType': eventType,
@@ -236,7 +245,60 @@ class PushNotificationService {
     }
   }
 
+  Future<Map<String, dynamic>> _invokeEdgeFunction(
+    String functionName, {
+    required Map<String, dynamic> body,
+  }) async {
+    final sessionToken =
+        Supabase.instance.client.auth.currentSession?.accessToken;
+    final bearerToken = (sessionToken != null && sessionToken.isNotEmpty)
+        ? sessionToken
+        : AppConstants.supabaseAnonKey;
+    final uri = Uri.parse(
+      '${AppConstants.supabaseUrl}/functions/v1/$functionName',
+    );
+    final cleanBody = Map<String, dynamic>.from(body)
+      ..removeWhere((_, value) => value == null);
 
+    final response = await http
+        .post(
+          uri,
+          headers: {
+            'Authorization': 'Bearer $bearerToken',
+            'apikey': AppConstants.supabaseAnonKey,
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(cleanBody),
+        )
+        .timeout(const Duration(seconds: 20));
+
+    final responseBody = response.body.trim();
+    final decoded = responseBody.isEmpty
+        ? const <String, dynamic>{}
+        : _tryDecodeJson(responseBody);
+    final result = decoded is Map
+        ? Map<String, dynamic>.from(decoded)
+        : <String, dynamic>{'data': decoded};
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = result['error']?.toString().trim();
+      throw Exception(
+        message?.isNotEmpty == true
+            ? message
+            : '$functionName failed with status ${response.statusCode}',
+      );
+    }
+
+    return result;
+  }
+
+  Object _tryDecodeJson(String value) {
+    try {
+      return jsonDecode(value);
+    } catch (_) {
+      return {'error': value};
+    }
+  }
 
   Future<void> _upsertDeviceToken(
     String tokenTable,

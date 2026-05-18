@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     const supabaseServiceRoleKey = (Deno.env.get("CUSTOM_SERVICE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))?.trim();
     const authHeader = req.headers.get("Authorization") ?? "";
 
-    if (!supabaseUrl || !supabaseAnonKey) {
+    if (!supabaseUrl || (!supabaseAnonKey && !supabaseServiceRoleKey)) {
       throw new Error("Missing Supabase environment variables.");
     }
 
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
       throw new Error("A valid paymentAmount is required.");
     }
 
-    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+    const userClient = createClient(supabaseUrl, supabaseAnonKey || supabaseServiceRoleKey!, {
       global: {
         headers: {
           Authorization: authHeader,

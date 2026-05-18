@@ -8,7 +8,7 @@
     "background_color": "#0D47A1",
     "theme_color": "#0D47A1",
     "description": "PAFLY grocery delivery and ordering platform.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

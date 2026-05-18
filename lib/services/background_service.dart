@@ -6,6 +6,10 @@ class PotatoBackgroundService {
   static const notificationChannelName = 'PAFLY Orders';
   static const notificationChannelDescription =
       'Local notification channel for PAFLY alerts';
+  static const clientNotificationChannelId = 'fresh_market_updates';
+  static const clientNotificationChannelName = 'PAFLY Updates';
+  static const clientNotificationChannelDescription =
+      'Payment and order update notifications for PAFLY clients';
 
   static Future<void> initializeService() async {
     if (kIsWeb) {
@@ -16,17 +20,25 @@ class PotatoBackgroundService {
     final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
         FlutterLocalNotificationsPlugin();
 
-    const AndroidNotificationChannel channel = AndroidNotificationChannel(
+    const AndroidNotificationChannel orderChannel = AndroidNotificationChannel(
       notificationChannelId,
       notificationChannelName,
       description: notificationChannelDescription,
       importance: Importance.max,
     );
+    const AndroidNotificationChannel clientChannel = AndroidNotificationChannel(
+      clientNotificationChannelId,
+      clientNotificationChannelName,
+      description: clientNotificationChannelDescription,
+      importance: Importance.max,
+    );
 
-    await flutterLocalNotificationsPlugin
+    final androidNotifications = flutterLocalNotificationsPlugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.createNotificationChannel(channel);
+        >();
+
+    await androidNotifications?.createNotificationChannel(orderChannel);
+    await androidNotifications?.createNotificationChannel(clientChannel);
   }
 }
