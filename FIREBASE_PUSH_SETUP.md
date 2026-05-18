@@ -124,9 +124,9 @@ From the repo root:
 
 ```powershell
 cd "c:\Users\PAFF-DADDY\OneDrive\Desktop\Fresh Market\Fresh Market"
-npx supabase functions deploy notify-admin-new-order --project-ref qhpfppsdjmibucurucui
-npx supabase functions deploy notify-client-event --project-ref qhpfppsdjmibucurucui
-npx supabase functions deploy record-order-payment --project-ref qhpfppsdjmibucurucui
+npx supabase functions deploy notify-admin-new-order --project-ref qhpfppsdjmibucurucui --no-verify-jwt
+npx supabase functions deploy notify-client-event --project-ref qhpfppsdjmibucurucui --no-verify-jwt
+npx supabase functions deploy record-order-payment --project-ref qhpfppsdjmibucurucui --no-verify-jwt
 ```
 
 The function sources are here:
