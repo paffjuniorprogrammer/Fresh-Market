@@ -118,7 +118,7 @@ class LiveLocationService {
     _positionSubscription =
         Geolocator.getPositionStream(
           locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high,
+            accuracy: LocationAccuracy.medium,
             distanceFilter: 10,
           ),
         ).listen(
@@ -136,8 +136,8 @@ class LiveLocationService {
       // 2. Request current position with a timeout to prevent hanging
       final currentPosition = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 10),
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 5),
         ),
       );
       await _sendLocation(currentPosition);

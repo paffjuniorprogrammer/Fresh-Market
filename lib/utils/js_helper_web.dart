@@ -19,4 +19,11 @@ abstract class JsHelper {
   static void reloadApp() {
     js.context.callMethod('reloadApp');
   }
+
+  static String getNotificationPermission() {
+    if (js.context['Notification'] != null) {
+      return js.context['Notification']['permission'] as String;
+    }
+    return 'default';
+  }
 }

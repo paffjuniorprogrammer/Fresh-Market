@@ -2616,6 +2616,17 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
   }
 
   Future<void> _updateOrderStatus(_AdminOrder order, String status) async {
+    final currentStatusLower = order.status.toLowerCase();
+    if (currentStatusLower == 'completed') {
+      _showAdminSnack('Cannot change status: Order #${order.id} is already completed.');
+      return;
+    }
+
+    if (status.toLowerCase() == 'completed' && order.paidAmount <= 0) {
+      _showAdminSnack('Cannot complete order #${order.id} because no payment has been recorded.');
+      return;
+    }
+
     try {
       await Supabase.instance.client
           .from(_ordersTable)

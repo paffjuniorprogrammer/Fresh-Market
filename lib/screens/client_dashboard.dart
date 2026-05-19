@@ -19,6 +19,8 @@ import 'package:potato_app/models/order.dart';
 import 'package:potato_app/screens/login_screen.dart';
 import 'package:potato_app/services/live_location_service.dart';
 import 'package:potato_app/services/push_notification_service.dart';
+import 'package:potato_app/utils/js_helper_stub.dart'
+    if (dart.library.js) 'package:potato_app/utils/js_helper_web.dart';
 import 'package:potato_app/utils/delivery_fee.dart';
 import 'package:potato_app/utils/formatters.dart';
 import 'package:potato_app/utils/input_rules.dart';
@@ -887,11 +889,11 @@ class _ClientHomeTabState extends State<_ClientHomeTab> {
     }
 
     if (state.status == LiveLocationTrackingStatus.loading) {
-      return 'Locating...';
+      return '🟢 Locating your delivery position...';
     }
 
     if (position != null) {
-      return 'Live GPS (${position.latitude.toStringAsFixed(4)}, ${position.longitude.toStringAsFixed(4)})';
+      return '🟢 Resolving delivery address...';
     }
 
     final fallback = widget.userProfile['location']?.toString().trim();
@@ -1022,6 +1024,96 @@ class _ClientHomeTabState extends State<_ClientHomeTab> {
               ),
               CustomScrollView(
                 slivers: [
+                  if (kIsWeb && JsHelper.getNotificationPermission() != 'granted')
+                    SliverToBoxAdapter(
+                      child: Container(
+                        margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppUi.primary.withValues(alpha: 0.15),
+                              AppUi.primary.withValues(alpha: 0.05),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: AppUi.primary.withValues(alpha: 0.25)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppUi.primary.withValues(alpha: 0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            )
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: AppUi.primary.withValues(alpha: 0.2),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.notifications_active_rounded, color: AppUi.primary, size: 24),
+                            ),
+                            const SizedBox(width: 16),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Stay Updated with PAFLY RW!',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                      color: Color(0xFF1E3520),
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Enable notifications to receive instant updates on order status, payments, and deals directly in your phone bar.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF3C4D3E),
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              onPressed: () async {
+                                final granted = await PushNotificationService.instance.isPermissionGranted();
+                                if (granted) {
+                                  final userProfile = widget.userProfile;
+                                  final uid = userProfile['id'] as String?;
+                                  if (uid != null) {
+                                    await PushNotificationService.instance.registerClientDevice(uid);
+                                  }
+                                }
+                                if (mounted) {
+                                  setState(() {});
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppUi.primary,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: const Text(
+                                'ENABLE',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (kIsWeb)
                     SliverToBoxAdapter(
                       child: StreamBuilder<bool>(
@@ -1031,17 +1123,36 @@ class _ClientHomeTabState extends State<_ClientHomeTab> {
                           if (snapshot.data != true) return const SizedBox.shrink();
                           return Container(
                             margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                             decoration: BoxDecoration(
-                              color: AppUi.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppUi.primary.withValues(alpha: 0.2)),
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.blue.shade50.withValues(alpha: 0.7),
+                                  Colors.blue.shade100.withValues(alpha: 0.3),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(color: Colors.blue.shade200.withValues(alpha: 0.4)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.blue.shade100.withValues(alpha: 0.1),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 4),
+                                )
+                              ],
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.install_mobile_rounded, color: AppUi.primary),
-                                const SizedBox(width: 12),
-                                const Expanded(
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.shade100.withValues(alpha: 0.5),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(Icons.install_mobile_rounded, color: Colors.blue.shade800, size: 24),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
@@ -1050,22 +1161,37 @@ class _ClientHomeTabState extends State<_ClientHomeTab> {
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
+                                          color: const Color(0xFF0D253F),
                                         ),
                                       ),
+                                      const SizedBox(height: 2),
                                       Text(
-                                        'Install on your home screen for quick access.',
-                                        style: TextStyle(fontSize: 12),
+                                        'Add PAFLY to your home screen for an app-like experience and direct phone bar alerts.',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.blue.shade900,
+                                          height: 1.3,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                                TextButton(
+                                const SizedBox(width: 8),
+                                ElevatedButton(
                                   onPressed: () => PwaService.instance.triggerInstall(),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppUi.primary,
-                                    textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.blue.shade700,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                                   ),
-                                  child: const Text('INSTALL'),
+                                  child: const Text(
+                                    'INSTALL',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                                  ),
                                 ),
                               ],
                             ),
@@ -1316,11 +1442,13 @@ class _ClientHomeTabState extends State<_ClientHomeTab> {
                                                     maxLines: 1,
                                                     overflow:
                                                         TextOverflow.ellipsis,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 13,
                                                       fontWeight:
                                                           FontWeight.w700,
-                                                      color: Color(0xFF415144),
+                                                      color: _deliveryLocationLabel(position).startsWith('🟢')
+                                                          ? AppUi.primary
+                                                          : const Color(0xFF415144),
                                                     ),
                                                   ),
                                                 ),
@@ -1784,24 +1912,43 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
     });
 
     try {
-      final now = DateTime.now().toUtc().toIso8601String();
       final response = await Supabase.instance.client
           .from('promo_codes')
           .select()
           .eq('code', code)
-          .eq('is_active', true)
-          .or('expiry_date.is.null,expiry_date.gt.$now')
           .maybeSingle();
 
       if (!mounted) return;
 
       if (response == null) {
         setState(() {
-          _promoError = 'Invalid or expired code';
+          _promoError = 'Invalid code';
           _appliedPromo = null;
           _isVerifyingPromo = false;
         });
         return;
+      }
+
+      if (response['is_active'] != true) {
+        setState(() {
+          _promoError = 'This code is no longer active';
+          _appliedPromo = null;
+          _isVerifyingPromo = false;
+        });
+        return;
+      }
+
+      final expiryStr = response['expiry_date'] as String?;
+      if (expiryStr != null) {
+        final expiryDate = DateTime.parse(expiryStr);
+        if (expiryDate.isBefore(DateTime.now())) {
+          setState(() {
+            _promoError = 'This code has expired';
+            _appliedPromo = null;
+            _isVerifyingPromo = false;
+          });
+          return;
+        }
       }
 
       final maxUses = response['max_uses_per_user'] as int?;
