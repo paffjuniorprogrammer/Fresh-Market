@@ -93,8 +93,13 @@ Deno.serve(async (req) => {
 
     if (tokenError) throw tokenError;
 
-    const tokens = ((tokenRows ?? []) as AdminTokenRow[])
+    const rawTokens = ((tokenRows ?? []) as AdminTokenRow[])
       .filter((row) => Boolean(row.fcm_token) && row.fcm_token.length > 10);
+      
+    // Deduplicate tokens to prevent sending multiple notifications to the same device
+    const tokens = rawTokens.filter((row, index, self) => 
+        index === self.findIndex((t) => t.fcm_token === row.fcm_token)
+    );
 
     if (tokens.length === 0) {
       return Response.json(
@@ -117,10 +122,10 @@ Deno.serve(async (req) => {
     }
 
     const title = eventType === "order_cancelled"
-      ? "Order cancelled by client"
+      ? "❌ PAFLY RW: Order Cancelled"
       : eventType === "payment_received"
-        ? "💵 Payment Received"
-        : "🛒 New Customer Order";
+        ? "💵 PAFLY RW: Payment Received"
+        : "🛒 PAFLY RW: New Customer Order";
     const body = eventType === "order_cancelled"
       ? cancelReason
         ? `${customerName} cancelled order #${orderId}: ${truncate(cancelReason, 120)}`
@@ -159,6 +164,21 @@ Items: ${payload.orderDetails || "Various items"}`;
                     aps: {
                       sound: "default",
                     },
+                  },
+                },
+                webpush: {
+                  headers: {
+                    Urgency: "high",
+                  },
+                  notification: {
+                    icon: "https://www.pafly.rw/icons/Icon-192.png",
+                    badge: "https://www.pafly.rw/icons/Icon-192.png",
+                    actions: [
+                      {
+                        action: "mark_received",
+                        title: "✅ Mark Received"
+                      }
+                    ]
                   },
                 },
                 data: {
