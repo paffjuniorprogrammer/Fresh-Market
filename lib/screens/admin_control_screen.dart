@@ -617,6 +617,7 @@ class _AdminPromoCode {
   final bool isActive;
   final bool isVisibleToAll;
   final String? creatorEmail;
+  final int usedCount;
   final DateTime createdAt;
 
   _AdminPromoCode({
@@ -633,6 +634,7 @@ class _AdminPromoCode {
     this.isActive = true,
     this.isVisibleToAll = false,
     this.creatorEmail,
+    this.usedCount = 0,
     required this.createdAt,
   });
 
@@ -653,6 +655,7 @@ class _AdminPromoCode {
       isActive: json['is_active'] == true,
       isVisibleToAll: json['is_visible_to_all'] == true,
       creatorEmail: json['creator_email'] as String?,
+      usedCount: (json['promo_code_usage'] as List?)?.length ?? 0,
       createdAt: json['created_at'] != null
           ? DateTime.parse('${json['created_at']}')
           : DateTime.now(),
@@ -1452,7 +1455,7 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
         safeLoad(
           Supabase.instance.client
               .from('promo_codes')
-              .select()
+              .select('*, promo_code_usage(id)')
               .order('created_at', ascending: false),
           'promo codes',
         ),
@@ -6895,6 +6898,11 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
             Text(
               'Type: ${promo.type.replaceAll('_', ' ').toUpperCase()} • Exp: ${promo.expiryDate == null ? 'Never' : _orderDateLabel(promo.expiryDate!)}',
               style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Used: ${promo.usedCount} time(s)',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppUi.primary),
             ),
           ],
         ),
