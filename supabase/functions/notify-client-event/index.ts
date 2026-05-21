@@ -213,27 +213,49 @@ async function buildTarget(
   }
 
   if (eventType === "promo_used") {
-    const creatorEmail = trimOrFallback(payload.userId, "");
+    const creatorEmail = trimOrFallback(payload.userId, "").trim();
     const promoCode = trimOrFallback(payload.productName, "Your promo code");
     
-    // Find the user ID by email to send them a push notification
-    const { data: users, error: userError } = await supabaseAdmin.auth.admin.listUsers();
-    const targetUser = users?.users.find(u => u.email === creatorEmail);
+    // Find the user ID by email directly from the users table (much faster and not paginated)
+    let targetUser: { id: string } | null = null;
+    if (creatorEmail) {
+      const { data: userData, error: userError } = await supabaseAdmin
+        .from("users")
+        .select("id")
+        .eq("email", creatorEmail)
+        .maybeSingle();
+      
+      if (userError) {
+        console.error("Error looking up user by email in users table:", userError);
+      } else {
+        targetUser = userData;
+      }
+    }
     
     let tokens: ClientTokenRow[] = [];
     if (targetUser) {
-      const { data } = await supabaseAdmin
+      const { data, error: tokenError } = await supabaseAdmin
         .from("client_tokens")
         .select("fcm_token,user_id")
         .eq("user_id", targetUser.id);
-      tokens = (data ?? []) as ClientTokenRow[];
+      
+      if (tokenError) {
+        console.error("Error fetching client tokens for user:", tokenError);
+      } else {
+        tokens = (data ?? []) as ClientTokenRow[];
+      }
     }
 
     // Brevo (Sendinblue) email sending
     const brevoApiKey = Deno.env.get("BREVO_API_KEY");
-    if (brevoApiKey && creatorEmail) {
+    if (!brevoApiKey) {
+      console.warn("BREVO_API_KEY environment variable is not set. Email notification will be skipped.");
+    } else if (!creatorEmail) {
+      console.warn("Creator email is empty. Email notification will be skipped.");
+    } else {
       try {
-        await fetch("https://api.brevo.com/v3/smtp/email", {
+        console.log(`Attempting to send email via Brevo to: ${creatorEmail} for promo code: ${promoCode}`);
+        const brevoResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -250,8 +272,15 @@ async function buildTarget(
             </body></html>`,
           }),
         });
+
+        const brevoResponseText = await brevoResponse.text();
+        if (!brevoResponse.ok) {
+          console.error(`Failed to send email via Brevo. Status: ${brevoResponse.status}, Response: ${brevoResponseText}`);
+        } else {
+          console.log(`Successfully sent Brevo email to ${creatorEmail}. Status: ${brevoResponse.status}, Response: ${brevoResponseText}`);
+        }
       } catch (e) {
-        console.error("Failed to send Brevo email:", e);
+        console.error("Exception occurred while sending Brevo email:", e);
       }
     }
 

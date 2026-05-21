@@ -52,14 +52,22 @@ Deno.serve(async (req) => {
 
     // 2. Fetch all admin tokens
     const { data: adminTokens, error: tokenError } = await supabase
-      .from("admin_fcm_tokens")
+      .from("admin_tokens")
       .select("fcm_token, user_id");
 
     if (tokenError) {
       throw new Error(`Failed to fetch admin tokens: ${tokenError.message}`);
     }
 
-    if (!adminTokens || adminTokens.length === 0) {
+    const rawTokens = ((adminTokens ?? []) as AdminTokenRow[])
+      .filter((row) => Boolean(row.fcm_token) && row.fcm_token.length > 10);
+
+    // Deduplicate tokens to prevent sending multiple notifications to the same device
+    const tokens = rawTokens.filter((row, index, self) => 
+      index === self.findIndex((t) => t.fcm_token === row.fcm_token)
+    );
+
+    if (tokens.length === 0) {
       return new Response(
         JSON.stringify({ message: "No admin tokens found." }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -97,8 +105,8 @@ Deno.serve(async (req) => {
       const title = `🚨 ALARM: Order #${order.id} is Pending!`;
       const body = `Customer ${order.client_name || "Client"} is still waiting. Please open PAFLY dashboard to accept it!`;
 
-      for (const row of adminTokens) {
-        const token = (row as AdminTokenRow).fcm_token;
+      for (const row of tokens) {
+        const token = row.fcm_token;
         if (!token) continue;
 
         const fcmPayload = {
@@ -133,9 +141,18 @@ Deno.serve(async (req) => {
             body: JSON.stringify(fcmPayload),
           });
 
+          const responseText = await res.text();
+          const invalidToken = isInvalidTokenResponse(res.status, responseText);
+
+          if (invalidToken) {
+            await supabase
+              .from("admin_tokens")
+              .delete()
+              .eq("fcm_token", token);
+          }
+
           if (!res.ok) {
-            const errorText = await res.text();
-            errors.push(`Failed to send to token ${token.substring(0, 10)}...: ${res.status} ${errorText}`);
+            errors.push(`Failed to send to token ${token.substring(0, 10)}...: ${res.status} ${responseText}`);
           } else {
             sentCount++;
           }
@@ -161,3 +178,7 @@ Deno.serve(async (req) => {
     });
   }
 });
+
+function isInvalidTokenResponse(status: number, body: string): boolean {
+  return status === 404 || status === 410 || body.includes("UNREGISTERED") || body.includes("not registered");
+}
