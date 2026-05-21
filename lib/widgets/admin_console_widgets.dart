@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:potato_app/utils/app_ui.dart';
 import 'package:potato_app/widgets/badge_icon.dart';
@@ -896,10 +897,10 @@ class AdminTopProductsPanel extends StatelessWidget {
                                 height: 56,
                                 color: const Color(0xFFE8EEDC),
                                 child: product.imageUrl != null && product.imageUrl!.isNotEmpty
-                                    ? Image.network(
-                                        product.imageUrl!,
+                                    ? CachedNetworkImage(
+                                        imageUrl: product.imageUrl!,
                                         fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => const Icon(
+                                        errorWidget: (context, url, error) => const Icon(
                                           Icons.local_grocery_store_rounded,
                                           color: AppUi.primary,
                                         ),

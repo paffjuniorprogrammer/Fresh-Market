@@ -82,21 +82,16 @@ class PushNotificationService {
         sound: true,
       );
 
+      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
       // Listen for messages while the app is in the foreground
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        final title =
-            message.notification?.title ??
-            message.data['title'] ??
-            'New Notification';
-        final body = message.notification?.body ?? message.data['body'] ?? '';
-
-        NotificationService.instance.messengerKey.currentState?.showSnackBar(
-          SnackBar(
-            content: Text('$title\n$body'),
-            duration: const Duration(seconds: 4),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        // System tray now handles foreground presentation via setForegroundNotificationPresentationOptions
+        // or flutter_local_notifications (depending on platform), so we do not show a Snackbar here to prevent duplicates.
       });
 
       _firebaseReady = true;

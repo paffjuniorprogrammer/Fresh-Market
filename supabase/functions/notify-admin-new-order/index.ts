@@ -23,6 +23,10 @@ type AdminTokenRow = {
   user_id: string;
 };
 
+// Cache the access token to speed up warm invocations
+let cachedAccessToken: string | null = null;
+let tokenExpirationTime = 0;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -108,16 +112,19 @@ Deno.serve(async (req) => {
       );
     }
 
-    const auth = new GoogleAuth({
-      credentials: {
-        client_email: fcmClientEmail,
-        private_key: fcmPrivateKey,
-      },
-      scopes: ["https://www.googleapis.com/auth/firebase.messaging"],
-    });
+    if (!cachedAccessToken || Date.now() > tokenExpirationTime) {
+      const auth = new GoogleAuth({
+        credentials: {
+          client_email: fcmClientEmail,
+          private_key: fcmPrivateKey,
+        },
+        scopes: ["https://www.googleapis.com/auth/firebase.messaging"],
+      });
+      cachedAccessToken = await auth.getAccessToken() as string | null;
+      tokenExpirationTime = Date.now() + 50 * 60 * 1000; // cache for 50 mins
+    }
 
-    const accessToken = await auth.getAccessToken();
-    if (!accessToken) {
+    if (!cachedAccessToken) {
       throw new Error("Unable to obtain Firebase access token.");
     }
 
@@ -142,7 +149,7 @@ Items: ${payload.orderDetails || "Various items"}`;
           {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${accessToken}`,
+              Authorization: `Bearer ${cachedAccessToken}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({

@@ -34,12 +34,17 @@ type NotificationTarget = {
   tokens: ClientTokenRow[];
 };
 
+// Cache the access token to speed up warm invocations
+let cachedAccessToken: string | null = null;
+let tokenExpirationTime = 0;
+
 type EventType =
   | "order_status"
   | "payment_received"
   | "price_update"
   | "new_order"
-  | "order_cancelled";
+  | "order_cancelled"
+  | "promo_used";
 
 const CHANNEL_ID = "fresh_market_updates";
 
@@ -78,16 +83,19 @@ Deno.serve(async (req) => {
       );
     }
 
-    const auth = new GoogleAuth({
-      credentials: {
-        client_email: fcmClientEmail,
-        private_key: fcmPrivateKey,
-      },
-      scopes: ["https://www.googleapis.com/auth/firebase.messaging"],
-    });
+    if (!cachedAccessToken || Date.now() > tokenExpirationTime) {
+      const auth = new GoogleAuth({
+        credentials: {
+          client_email: fcmClientEmail,
+          private_key: fcmPrivateKey,
+        },
+        scopes: ["https://www.googleapis.com/auth/firebase.messaging"],
+      });
+      cachedAccessToken = await auth.getAccessToken() as string | null;
+      tokenExpirationTime = Date.now() + 50 * 60 * 1000; // cache for 50 mins
+    }
 
-    const accessToken = await auth.getAccessToken();
-    if (!accessToken) {
+    if (!cachedAccessToken) {
       throw new Error("Unable to obtain Firebase access token.");
     }
 
@@ -98,7 +106,7 @@ Deno.serve(async (req) => {
           {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${accessToken}`,
+              Authorization: `Bearer ${cachedAccessToken}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -177,6 +185,7 @@ function normalizeEventType(value: string | undefined): EventType {
     "price_update",
     "new_order",
     "order_cancelled",
+    "promo_used",
   ];
   if (value && (validTypes as string[]).includes(value)) {
     return value as EventType;
@@ -200,6 +209,60 @@ async function buildTarget(
     return {
       ...buildPriceUpdateMessage(payload),
       tokens: (data ?? []) as ClientTokenRow[],
+    };
+  }
+
+  if (eventType === "promo_used") {
+    const creatorEmail = trimOrFallback(payload.userId, "");
+    const promoCode = trimOrFallback(payload.productName, "Your promo code");
+    
+    // Find the user ID by email to send them a push notification
+    const { data: users, error: userError } = await supabaseAdmin.auth.admin.listUsers();
+    const targetUser = users?.users.find(u => u.email === creatorEmail);
+    
+    let tokens: ClientTokenRow[] = [];
+    if (targetUser) {
+      const { data } = await supabaseAdmin
+        .from("client_tokens")
+        .select("fcm_token,user_id")
+        .eq("user_id", targetUser.id);
+      tokens = (data ?? []) as ClientTokenRow[];
+    }
+
+    // Brevo (Sendinblue) email sending
+    const brevoApiKey = Deno.env.get("BREVO_API_KEY");
+    if (brevoApiKey && creatorEmail) {
+      try {
+        await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "api-key": brevoApiKey,
+          },
+          body: JSON.stringify({
+            sender: { email: "no-reply@pafly.rw", name: "PAFLY RW" },
+            to: [{ email: creatorEmail }],
+            subject: "🎉 Your Promo Code was Used!",
+            htmlContent: `<html><body>
+              <h2>Great news!</h2>
+              <p>Your promo code <strong>${promoCode}</strong> was just used by a client.</p>
+              <p>Thank you for advertising PAFLY!</p>
+            </body></html>`,
+          }),
+        });
+      } catch (e) {
+        console.error("Failed to send Brevo email:", e);
+      }
+    }
+
+    return {
+      title: "🎉 Promo Code Used!",
+      body: `${promoCode} was just used by a client! Thanks for advertising PAFLY.`,
+      data: {
+        eventType,
+        promoCode,
+      },
+      tokens,
     };
   }
 

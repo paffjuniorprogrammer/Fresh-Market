@@ -10,7 +10,7 @@ firebase.initializeApp({
   projectId: "fresh-market-f1ca6",
   storageBucket: "fresh-market-f1ca6.firebasestorage.app",
   messagingSenderId: "78423179368",
-  appId: "PASTE_YOUR_WEB_APP_ID_HERE" // Paste your Web App ID here!
+  appId: "1:78423179368:web:753177656360c7b41e8c18" // Example or retrieve from Firebase Console!
 });
 
 // Retrieve an instance of Firebase Messaging so that it can handle background
@@ -28,4 +28,22 @@ messaging.onBackgroundMessage((payload) => {
 
     return self.registration.showNotification(notificationTitle, notificationOptions);
   }
+});
+
+self.addEventListener('notificationclick', function(event) {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientList) {
+      if (clientList.length > 0) {
+        let client = clientList[0];
+        for (let i = 0; i < clientList.length; i++) {
+          if (clientList[i].focused) {
+            client = clientList[i];
+          }
+        }
+        return client.focus();
+      }
+      return clients.openWindow('/');
+    })
+  );
 });

@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:potato_app/models/product.dart';
@@ -317,13 +318,13 @@ class _MarketProductCard extends StatelessWidget {
               children: [
                 Stack(
                   children: [
-                    Image.network(
-                      product.imageUrl,
+                    CachedNetworkImage(
+                      imageUrl: product.imageUrl,
                       height: 180,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      cacheWidth: 720,
-                      errorBuilder: (ctx, error, stackTrace) => Container(
+                      memCacheWidth: 720,
+                      errorWidget: (ctx, url, error) => Container(
                         height: 180,
                         color: const Color(0xFFF2F6F2),
                         child: const Icon(

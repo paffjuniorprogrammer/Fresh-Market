@@ -134,6 +134,7 @@ class _PotatoAppState extends State<PotatoApp> {
       
       // Show success message if it was a confirmation link
       if (_isSignupConfirmationLink(uri)) {
+        await Supabase.instance.client.auth.signOut();
         WidgetsBinding.instance.addPostFrameCallback((_) {
           NotificationService.instance.messengerKey.currentState?.showSnackBar(
             SnackBar(
@@ -141,7 +142,7 @@ class _PotatoAppState extends State<PotatoApp> {
                 children: [
                   Icon(Icons.check_circle_outline, color: Colors.white),
                   SizedBox(width: 12),
-                  Expanded(child: Text('Account confirmed successfully! Welcome to PAFLY.')),
+                  Expanded(child: Text('Your email is confirmed! Now you can login. Thanks.')),
                 ],
               ),
               backgroundColor: Colors.green.shade700,

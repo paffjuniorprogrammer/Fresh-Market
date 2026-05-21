@@ -2164,6 +2164,22 @@ class _CartCheckoutSheetState extends State<CartCheckoutSheet> {
             'p_promo_code_id': _appliedPromo!['id'],
           },
         );
+        
+        final creatorEmail = _appliedPromo!['creator_email']?.toString();
+        if (creatorEmail != null && creatorEmail.isNotEmpty) {
+          try {
+            await Supabase.instance.client.functions.invoke(
+              AppConstants.notifyClientEventFunction,
+              body: {
+                'eventType': 'promo_used',
+                'userId': creatorEmail,
+                'productName': _appliedPromo!['code'],
+              },
+            );
+          } catch (_) {
+            // Ignore push notification errors for promo usage
+          }
+        }
       } catch (e) {
         // Fail silently or show warning if promo couldn't apply
       }
@@ -2604,10 +2620,10 @@ class _CartProductCard extends StatelessWidget {
             child: SizedBox(
               width: 56,
               height: 56,
-              child: Image.network(
-                item.product.imageUrl,
+              child: CachedNetworkImage(
+                imageUrl: item.product.imageUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
+                errorWidget: (context, url, error) => Container(
                   color: const Color(0xFFF2F7EC),
                   padding: const EdgeInsets.all(10),
                   child: Image.asset('assets/logo.png'),

@@ -80,17 +80,6 @@
     }
   }
   </script>
-</head>
-<body>
-  <!-- INSTANT LOADING SPLASH SCREEN -->
-  <div id="loading-indicator">
-    <div class="spinner-container">
-      <img src="icons/Icon-192.png" alt="PAFLY Logo" class="pulse-logo">
-      <div class="loader"></div>
-      <p class="loading-text">Welcome to PAFLY...</p>
-    </div>
-  </div>
-
   <style>
     body, html {
       margin: 0;
@@ -155,6 +144,17 @@
       letter-spacing: 0.5px;
     }
   </style>
+</head>
+<body>
+  <!-- INSTANT LOADING SPLASH SCREEN -->
+  <div id="loading-indicator">
+    <div class="spinner-container">
+      <img src="icons/Icon-192.png" alt="PAFLY Logo" class="pulse-logo">
+      <div class="loader"></div>
+      <p class="loading-text">Welcome to PAFLY...</p>
+    </div>
+  </div>
+
 
   <script>
     let deferredPrompt;
@@ -232,11 +232,11 @@
       observer.disconnect();
     });
 
-    // Hard fallback: Hide loader after 2.5s to prevent infinite loading screens
+    // Hard fallback: Hide loader after 15s to prevent infinite loading screens
     setTimeout(function() {
       hideLoader();
       observer.disconnect();
-    }, 2500);
+    }, 15000);
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

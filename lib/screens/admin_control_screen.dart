@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
@@ -615,6 +616,7 @@ class _AdminPromoCode {
   final DateTime? expiryDate;
   final bool isActive;
   final bool isVisibleToAll;
+  final String? creatorEmail;
   final DateTime createdAt;
 
   _AdminPromoCode({
@@ -630,6 +632,7 @@ class _AdminPromoCode {
     this.expiryDate,
     this.isActive = true,
     this.isVisibleToAll = false,
+    this.creatorEmail,
     required this.createdAt,
   });
 
@@ -649,6 +652,7 @@ class _AdminPromoCode {
           : null,
       isActive: json['is_active'] == true,
       isVisibleToAll: json['is_visible_to_all'] == true,
+      creatorEmail: json['creator_email'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.parse('${json['created_at']}')
           : DateTime.now(),
@@ -2737,13 +2741,13 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
                                       fit: BoxFit.cover,
                                     )
                                   : currentImageUrl != null
-                                  ? Image.network(
-                                      currentImageUrl!,
+                                  ? CachedNetworkImage(
+                                      imageUrl: currentImageUrl!,
                                       width: 132,
                                       height: 132,
                                       fit: BoxFit.cover,
-                                      cacheWidth: 300,
-                                      errorBuilder: (_, _, _) =>
+                                      memCacheWidth: 300,
+                                      errorWidget: (_, _, _) =>
                                           _imageFallbackBox(),
                                     )
                                   : _imageFallbackBox(),
@@ -3232,13 +3236,13 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
                                       fit: BoxFit.cover,
                                     )
                                   : currentImageUrl != null
-                                  ? Image.network(
-                                      currentImageUrl!,
+                                  ? CachedNetworkImage(
+                                      imageUrl: currentImageUrl!,
                                       width: 132,
                                       height: 132,
                                       fit: BoxFit.cover,
-                                      cacheWidth: 300,
-                                      errorBuilder: (_, _, _) =>
+                                      memCacheWidth: 300,
+                                      errorWidget: (_, _, _) =>
                                           _imageFallbackBox(),
                                     )
                                   : _imageFallbackBox(),
@@ -5995,13 +5999,13 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
         final imageWidget = ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: product.imageUrl.isNotEmpty
-              ? Image.network(
-                  product.imageUrl,
+              ? CachedNetworkImage(
+                  imageUrl: product.imageUrl,
                   width: imageSize,
                   height: imageSize,
                   fit: BoxFit.cover,
-                  cacheWidth: 260,
-                  errorBuilder: (_, _, _) => _imageFallbackBox(size: imageSize),
+                  memCacheWidth: 260,
+                  errorWidget: (_, _, _) => _imageFallbackBox(size: imageSize),
                 )
               : _imageFallbackBox(size: imageSize),
         );
@@ -6910,6 +6914,7 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
         TextEditingController(text: promo?.minPurchaseAmount.toString());
     final maxUsesCtrl =
         TextEditingController(text: promo?.totalMaxUses?.toString() ?? '');
+    final emailCtrl = TextEditingController(text: promo?.creatorEmail ?? '');
     var type = promo?.type ?? 'free_delivery';
     var isActive = promo?.isActive ?? true;
     var isVisible = promo?.isVisibleToAll ?? false;
@@ -6999,6 +7004,15 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    TextField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: _fieldDecoration(
+                        label: 'Creator Email (For usage notifications)',
+                        icon: Icons.email_outlined,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     ListTile(
                       title: Text(
                         expiryDate == null
@@ -7063,6 +7077,7 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
                                 0,
                             'total_max_uses':
                                 int.tryParse(maxUsesCtrl.text.trim()),
+                            'creator_email': emailCtrl.text.trim().isNotEmpty ? emailCtrl.text.trim() : null,
                             'expiry_date': expiryDate?.toIso8601String(),
                             'is_active': isActive,
                             'is_visible_to_all': isVisible,
