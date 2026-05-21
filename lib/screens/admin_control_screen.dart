@@ -18,6 +18,7 @@ import 'package:potato_app/models/live_location.dart';
 import 'package:potato_app/models/shop.dart';
 import 'package:potato_app/services/notification_service.dart';
 import 'package:potato_app/services/push_notification_service.dart';
+import 'package:potato_app/utils/app_ui.dart';
 import 'package:potato_app/utils/constants.dart';
 import 'package:potato_app/widgets/admin_console_widgets.dart';
 
@@ -6902,7 +6903,7 @@ class _AdminControlScreenState extends State<AdminControlScreen> {
             const SizedBox(height: 4),
             Text(
               'Used: ${promo.usedCount} time(s)',
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppUi.primary),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppUi.primary),
             ),
           ],
         ),
