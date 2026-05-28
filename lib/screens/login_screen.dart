@@ -147,10 +147,20 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(
-        email,
-        redirectTo: AppConstants.authRecoveryRedirectUrl,
+      final response = await Supabase.instance.client.functions.invoke(
+        AppConstants.sendPasswordResetFunction,
+        body: {
+          'email': email,
+          'redirectTo': AppConstants.authRecoveryRedirectUrl,
+        },
       );
+      final responseData = response.data is Map
+          ? Map<String, dynamic>.from(response.data as Map)
+          : const <String, dynamic>{};
+      final responseError = responseData['error']?.toString().trim() ?? '';
+      if (responseError.isNotEmpty) {
+        throw Exception(responseError);
+      }
       if (!mounted) return;
       PotatoNotification.show(
         context,

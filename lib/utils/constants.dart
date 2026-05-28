@@ -51,4 +51,5 @@ class AppConstants {
   static const String placeOrderRpc = 'place_order';
   static const String notifyAdminOrderFunction = 'notify-admin-new-order';
   static const String notifyClientEventFunction = 'notify-client-event';
+  static const String sendPasswordResetFunction = 'send-password-reset';
 }

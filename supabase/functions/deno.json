@@ -2,6 +2,7 @@
   "workspace": [
     "./notify-admin-new-order",
     "./notify-client-event",
-    "./record-order-payment"
+    "./record-order-payment",
+    "./send-password-reset"
   ]
 }

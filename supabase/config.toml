@@ -9,6 +9,9 @@ verify_jwt = false
 [functions.record-order-payment]
 verify_jwt = false
 
+[functions.send-password-reset]
+verify_jwt = false
+
 [functions.notify-admin-pending]
 enabled = true
 verify_jwt = false
