@@ -159,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on AuthException catch (e) {
       if (mounted) {
-        _showAuthMessage(_describeAuthError(e));
+        _showAuthMessage(_describePasswordResetError(e));
       }
     } catch (_) {
       if (mounted) {
@@ -175,6 +175,14 @@ class _LoginScreenState extends State<LoginScreen> {
       e,
       fallbackMessage:
           'We could not sign you in. Check your email and password, then try again.',
+    );
+  }
+
+  String _describePasswordResetError(AuthException e) {
+    return friendlyAuthErrorMessage(
+      e,
+      fallbackMessage:
+          'We could not send the password reset email. Check the email address, then try again.',
     );
   }
 

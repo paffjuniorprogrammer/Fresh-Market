@@ -35,10 +35,10 @@ class AppConstants {
   static const String clientSummariesView = 'client_summaries';
   static const String productsBucket = 'products';
   static const String authRecoveryRedirectUrl = kIsWeb
-      ? 'https://www.pafly.rw/#/reset-password'
+      ? 'https://www.pafly.rw/reset-password'
       : 'pafly://reset-password';
   static const String authConfirmationRedirectUrl = kIsWeb
-      ? 'https://www.pafly.rw/#/auth-confirmation'
+      ? 'https://www.pafly.rw/auth-confirmation'
       : 'pafly://auth-confirmation';
   @Deprecated('Use authRecoveryRedirectUrl or authConfirmationRedirectUrl.')
   static const String authRedirectUrl = authRecoveryRedirectUrl;
