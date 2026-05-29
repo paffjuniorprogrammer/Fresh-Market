@@ -147,20 +147,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     try {
-      final response = await Supabase.instance.client.functions.invoke(
-        AppConstants.sendPasswordResetFunction,
-        body: {
-          'email': email,
-          'redirectTo': AppConstants.authRecoveryRedirectUrl,
-        },
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: AppConstants.authRecoveryRedirectUrl,
       );
-      final responseData = response.data is Map
-          ? Map<String, dynamic>.from(response.data as Map)
-          : const <String, dynamic>{};
-      final responseError = responseData['error']?.toString().trim() ?? '';
-      if (responseError.isNotEmpty) {
-        throw Exception(responseError);
-      }
       if (!mounted) return;
       PotatoNotification.show(
         context,
@@ -171,10 +161,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         _showAuthMessage(_describePasswordResetError(e));
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         _showAuthMessage(
-          'Password reset could not be completed. Please try again.',
+          'Password reset could not be completed: ${e.toString()}',
         );
       }
     }
@@ -192,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return friendlyAuthErrorMessage(
       e,
       fallbackMessage:
-          'We could not send the password reset email. Check the email address, then try again.',
+          'We could not send the password reset email: ${e.message}',
     );
   }
 

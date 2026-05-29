@@ -51,12 +51,16 @@
   <!-- Theme Color for browser UI -->
   <meta name="theme-color" content="#0052CC">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <!-- Favicon and App Icons -->
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon.png"/>
+  <link rel="shortcut icon" type="image/png" href="favicon.png"/>
+  <link rel="apple-touch-icon" href="icons/Icon-192.png"/>
 
   <link rel="manifest" href="manifest.json">
 
-  <!-- Google Structured Data for Sitelinks & App Install -->
+  <!-- Google Structured Data for Sitelinks & App Install & Organization Logo -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -64,6 +68,18 @@
     "name": "PAFLY Rwanda",
     "alternateName": "PAFLY Fresh Market",
     "url": "https://www.pafly.rw/"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "PAFLY",
+    "url": "https://www.pafly.rw/",
+    "logo": "https://www.pafly.rw/favicon.png",
+    "sameAs": [
+      "https://www.pafly.rw/"
+    ]
   }
   </script>
   <script type="application/ld+json">
@@ -143,15 +159,36 @@
       font-size: 15px;
       letter-spacing: 0.5px;
     }
+    .seo-nav {
+      margin-top: 40px;
+      display: flex;
+      gap: 20px;
+    }
+    .seo-nav a {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #0052CC;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .seo-nav a:hover {
+      color: #4AA74A;
+    }
   </style>
 </head>
 <body>
   <!-- INSTANT LOADING SPLASH SCREEN -->
   <div id="loading-indicator">
     <div class="spinner-container">
-      <img src="icons/Icon-192.png" alt="PAFLY Logo" class="pulse-logo">
+      <img src="favicon.png" alt="PAFLY Logo" class="pulse-logo">
       <div class="loader"></div>
       <p class="loading-text">Welcome to PAFLY...</p>
+      <nav class="seo-nav" aria-label="Quick links">
+        <a href="https://www.pafly.rw/#/login">Login to Account</a>
+        <a href="https://www.pafly.rw/#/register">Register & Sign Up</a>
+        <a href="https://www.pafly.rw/">Shop Groceries</a>
+      </nav>
     </div>
   </div>
 

@@ -74,7 +74,12 @@ String friendlyAuthErrorMessage(
     return 'Too many email requests were sent. Wait a few minutes and try again.';
   }
 
-  if (message.contains('email') && message.contains('confirm')) {
+  if (message.contains('error sending') || message.contains('failed sending')) {
+    return 'Failed to send email. Please check your Supabase SMTP configuration (username, password/SMTP key, and verified sender email) in the Supabase Dashboard.';
+  }
+
+  if (message.contains('email_not_confirmed') || 
+      (message.contains('email') && message.contains('confirm') && !message.contains('error sending') && !message.contains('failed sending'))) {
     return 'Your email is not confirmed yet. Confirm your email first, then log in. If you did not get the email, resend it from the confirmation screen.';
   }
 
