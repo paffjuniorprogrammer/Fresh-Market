@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:potato_app/screens/auth_router.dart';
 import 'package:potato_app/screens/confirm_account_screen.dart';

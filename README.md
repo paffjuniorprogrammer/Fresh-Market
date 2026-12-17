@@ -310,7 +310,9 @@ Email confirmation is handled by Supabase Auth, not by the Flutter app. To recei
 
 - enable Email Confirmations in Supabase Auth settings
 - configure an SMTP sender for the project so Supabase can actually deliver mail
-- add `freshmarket://auth-confirmation` to the allowed redirect URLs
+- set the Supabase Site URL to `https://www.pafly.rw`
+- add `https://www.pafly.rw/auth-confirmation` and `https://www.pafly.rw/reset-password` to the allowed redirect URLs
+- for native app links, add `pafly://auth-confirmation` and `pafly://reset-password` to the allowed redirect URLs
 - keep the app's deep-link scheme registered on Android and iOS
 
 If sign-up returns an immediate session, the project is currently allowing login without email confirmation.

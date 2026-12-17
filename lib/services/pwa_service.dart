@@ -9,7 +9,7 @@ class PwaService {
 
   final _installableController = StreamController<bool>.broadcast();
   Stream<bool> get installableStream => _installableController.stream;
-  
+
   final _updateController = StreamController<void>.broadcast();
   Stream<void> get updateStream => _updateController.stream;
 
@@ -35,9 +35,15 @@ class PwaService {
     }
   }
 
+  void cleanAuthCallbackUrl() {
+    if (kIsWeb) {
+      JsHelper.cleanAuthCallbackUrl();
+    }
+  }
+
   Future<bool> triggerInstall() async {
     if (!kIsWeb) return false;
-    
+
     try {
       final result = await JsHelper.triggerAppInstall();
       if (result == true) {

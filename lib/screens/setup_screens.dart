@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../utils/app_ui.dart';
 import '../widgets/state_message_card.dart';
 import '../widgets/branded_loading_indicator.dart';

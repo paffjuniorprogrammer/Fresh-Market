@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/auth_flow_state.dart';
 import '../utils/constants.dart';
@@ -204,6 +204,7 @@ class _AuthRouterState extends State<AuthRouter> {
   Future<Map<String, dynamic>?>? _roleFuture;
   bool _recoveringFromRoleLookupFailure = false;
   bool _announcedSignupConfirmation = false;
+  bool _showLoginAfterSignupConfirmation = false;
   bool _showedUnconfirmedSessionWarning = false;
 
   Future<void> _ensureCurrentUserProfile() async {
@@ -293,7 +294,32 @@ class _AuthRouterState extends State<AuthRouter> {
           return const PasswordResetScreen();
         }
 
+        if (AuthFlowState.instance.isSignupConfirmationPending) {
+          _showLoginAfterSignupConfirmation = true;
+          if (!_announcedSignupConfirmation) {
+            _announcedSignupConfirmation = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              NotificationService.instance.messengerKey.currentState
+                  ?.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Email confirmed successfully. You can log in now.',
+                      ),
+                    ),
+                  );
+              AuthFlowState.instance.clearSignupConfirmationPending();
+            });
+          }
+          return const LoginScreen();
+        }
+
         final session = Supabase.instance.client.auth.currentSession;
+
+        if (session != null && _showLoginAfterSignupConfirmation) {
+          _showLoginAfterSignupConfirmation = false;
+        }
+
         final currentUser = session?.user;
         if (currentUser != null && currentUser.emailConfirmedAt == null) {
           if (!_showedUnconfirmedSessionWarning) {
@@ -312,29 +338,15 @@ class _AuthRouterState extends State<AuthRouter> {
           return const LoginScreen();
         }
 
-        if (AuthFlowState.instance.isSignupConfirmationPending &&
-            !_announcedSignupConfirmation) {
-          _announcedSignupConfirmation = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            NotificationService.instance.messengerKey.currentState
-                ?.showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Email confirmed successfully. You can log in now.',
-                    ),
-                  ),
-                );
-            AuthFlowState.instance.clearSignupConfirmationPending();
-          });
-        }
-
         if (session == null) {
           _loadedUserId = null;
           _roleFuture = null;
           _recoveringFromRoleLookupFailure = false;
           _announcedSignupConfirmation = false;
           _showedUnconfirmedSessionWarning = false;
+          if (_showLoginAfterSignupConfirmation) {
+            return const LoginScreen();
+          }
           return GuestBrowseScreen(
             onLoginTapped: () {
               Navigator.pushReplacement(

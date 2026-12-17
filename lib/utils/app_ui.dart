@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppUi {
   static const primary = Color(0xFF0052CC); // PAFLY vibrant blue

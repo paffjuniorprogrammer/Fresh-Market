@@ -1,16 +1,21 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:potato_app/services/background_service.dart';
 import 'package:potato_app/services/auth_flow_state.dart';
 import 'package:potato_app/services/notification_service.dart';
 import 'package:potato_app/services/push_notification_service.dart';
 import 'package:potato_app/screens/auth_router.dart';
+import 'package:potato_app/screens/login_screen.dart';
+import 'package:potato_app/screens/register_screen.dart';
 import 'package:potato_app/services/pwa_service.dart';
 import 'package:potato_app/utils/app_ui.dart';
+import 'package:potato_app/utils/auth_links.dart';
 import 'package:potato_app/utils/constants.dart';
+import 'package:potato_app/utils/web_routes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +23,7 @@ void main() async {
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,
     anonKey: AppConstants.supabaseAnonKey,
+    authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
   );
 
   PwaService.instance.init();
@@ -30,6 +36,18 @@ Future<void> _initializeDeferredServices() async {
   await PotatoBackgroundService.initializeService();
 }
 
+Widget _initialHome() {
+  if (!kIsWeb) {
+    return const AppBootstrapScreen();
+  }
+
+  return switch (webRouteForUri(Uri.base)) {
+    WebRoute.login => const LoginScreen(),
+    WebRoute.signup => const RegisterScreen(),
+    WebRoute.home => const AppBootstrapScreen(),
+  };
+}
+
 class PotatoApp extends StatefulWidget {
   const PotatoApp({super.key});
 
@@ -39,6 +57,7 @@ class PotatoApp extends StatefulWidget {
 
 class _PotatoAppState extends State<PotatoApp> {
   final AppLinks _appLinks = AppLinks();
+  final Set<String> _handledAuthLinks = {};
   StreamSubscription<Uri>? _linkSubscription;
   StreamSubscription<void>? _updateSubscription;
 
@@ -49,7 +68,7 @@ class _PotatoAppState extends State<PotatoApp> {
       unawaited(_initializeDeferredServices());
     });
     unawaited(_initializeDeepLinkHandling());
-    
+
     _updateSubscription = PwaService.instance.updateStream.listen((_) {
       _showUpdateDialog();
     });
@@ -59,17 +78,22 @@ class _PotatoAppState extends State<PotatoApp> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final context = NotificationService.instance.navigatorKey.currentContext;
       if (context == null) return;
-      
+
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: const Row(
             children: [
               Icon(Icons.system_update_rounded, color: AppUi.primary, size: 28),
               SizedBox(width: 12),
-              Text('Update Available', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                'Update Available',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ],
           ),
           content: const Text(
@@ -88,9 +112,14 @@ class _PotatoAppState extends State<PotatoApp> {
               },
               style: FilledButton.styleFrom(
                 backgroundColor: AppUi.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: const Text('UPDATE NOW', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text(
+                'UPDATE NOW',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
@@ -116,10 +145,19 @@ class _PotatoAppState extends State<PotatoApp> {
 
   Future<void> _handleIncomingLink(Uri uri) async {
     final isPaflyScheme = uri.scheme == 'pafly';
-    final isPaflyWebDomain = (uri.scheme == 'http' || uri.scheme == 'https') &&
+    final isPaflyWebDomain =
+        (uri.scheme == 'http' || uri.scheme == 'https') &&
         (uri.host == 'www.pafly.rw' || uri.host == 'pafly.rw');
 
     if (!isPaflyScheme && !isPaflyWebDomain) {
+      return;
+    }
+    if (!isAuthCallbackUri(uri)) {
+      return;
+    }
+
+    final link = uri.toString();
+    if (!_handledAuthLinks.add(link)) {
       return;
     }
 
@@ -131,34 +169,18 @@ class _PotatoAppState extends State<PotatoApp> {
         AuthFlowState.instance.markSignupConfirmationPending();
       }
       await Supabase.instance.client.auth.getSessionFromUrl(uri);
-      
-      // Show success message if it was a confirmation link
+      PwaService.instance.cleanAuthCallbackUrl();
+
       if (_isSignupConfirmationLink(uri)) {
         await Supabase.instance.client.auth.signOut();
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          NotificationService.instance.messengerKey.currentState?.showSnackBar(
-            SnackBar(
-              content: const Row(
-                children: [
-                  Icon(Icons.check_circle_outline, color: Colors.white),
-                  SizedBox(width: 12),
-                  Expanded(child: Text('Your email is confirmed! Now you can login. Thanks.')),
-                ],
-              ),
-              backgroundColor: Colors.green.shade700,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              duration: const Duration(seconds: 4),
-            ),
-          );
-        });
       }
     } catch (error) {
       debugPrint('Auth deep link handling error: $error');
-      
+
       // Clear pending states if error occurs
       AuthFlowState.instance.clearPasswordRecoveryPending();
       AuthFlowState.instance.clearSignupConfirmationPending();
+      _handledAuthLinks.remove(link);
 
       // If we already have a session, maybe the link was just a duplicate click
       if (Supabase.instance.client.auth.currentSession != null) {
@@ -168,13 +190,16 @@ class _PotatoAppState extends State<PotatoApp> {
 
       final errorStr = error.toString().toLowerCase();
       String userMessage = 'The link is invalid or has expired.';
-      
+
       if (errorStr.contains('expired')) {
-        userMessage = 'This email link has already been used or has expired. Please request a new one.';
+        userMessage =
+            'This email link has already been used or has expired. Please request a new one.';
       } else if (errorStr.contains('pkce')) {
-        userMessage = 'Authentication session mismatch. Please try again from the login screen.';
+        userMessage =
+            'Authentication session mismatch. Please try again from the login screen.';
       } else if (errorStr.contains('already been used')) {
-        userMessage = 'This link has already been used. Please log in normally.';
+        userMessage =
+            'This link has already been used. Please log in normally.';
       }
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -189,7 +214,9 @@ class _PotatoAppState extends State<PotatoApp> {
             ),
             backgroundColor: Colors.red.shade800,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             duration: const Duration(seconds: 6),
             action: SnackBarAction(
               label: 'RETRY',
@@ -246,7 +273,7 @@ class _PotatoAppState extends State<PotatoApp> {
       ),
       navigatorKey: NotificationService.instance.navigatorKey,
       scaffoldMessengerKey: NotificationService.instance.messengerKey,
-      home: const AppBootstrapScreen(),
+      home: _initialHome(),
     );
   }
 }

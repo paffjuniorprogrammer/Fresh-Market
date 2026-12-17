@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:potato_app/services/auth_flow_state.dart';
 import 'package:potato_app/services/ui_service.dart';
@@ -57,13 +57,13 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
         UserAttributes(password: password),
       );
       AuthFlowState.instance.clearPasswordRecoveryPending();
-      await Supabase.instance.client.auth.signOut();
       if (!mounted) return;
       PotatoNotification.show(
         context,
         message: 'Password updated. Please log in again.',
         type: PotatoNotificationType.success,
       );
+      await Supabase.instance.client.auth.signOut();
     } on AuthException catch (e) {
       if (mounted) {
         PotatoNotification.show(
@@ -154,17 +154,28 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.lock_reset_rounded, size: 54, color: AppUi.primary),
+                      const Icon(
+                        Icons.lock_reset_rounded,
+                        size: 54,
+                        color: AppUi.primary,
+                      ),
                       const SizedBox(height: 16),
                       const Text(
                         'Reset Password',
-                        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: AppUi.dark),
+                        style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w900,
+                          color: AppUi.dark,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'Enter a new password for your account.',
-                        style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 15,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
@@ -175,9 +186,13 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                           hint: 'New password',
                           icon: Icons.lock_outline_rounded,
                           suffix: IconButton(
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                             icon: Icon(
-                              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                              _obscurePassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
                               color: Colors.grey.shade500,
                             ),
                           ),
@@ -191,9 +206,14 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                           hint: 'Confirm new password',
                           icon: Icons.lock_reset_rounded,
                           suffix: IconButton(
-                            onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                            onPressed: () => setState(
+                              () => _obscureConfirmPassword =
+                                  !_obscureConfirmPassword,
+                            ),
                             icon: Icon(
-                              _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                              _obscureConfirmPassword
+                                  ? Icons.visibility_off_outlined
+                                  : Icons.visibility_outlined,
                               color: Colors.grey.shade500,
                             ),
                           ),
@@ -209,15 +229,26 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                             backgroundColor: AppUi.primary,
                             foregroundColor: Colors.white,
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(22),
+                            ),
                           ),
                           child: _isLoading
                               ? const SizedBox(
                                   width: 22,
                                   height: 22,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.2),
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.2,
+                                  ),
                                 )
-                              : const Text('Update Password', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                              : const Text(
+                                  'Update Password',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                         ),
                       ),
                     ],
@@ -231,5 +262,3 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
     );
   }
 }
-
-

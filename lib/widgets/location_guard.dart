@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:potato_app/services/live_location_service.dart';
 import 'package:potato_app/widgets/branded_loading_indicator.dart';

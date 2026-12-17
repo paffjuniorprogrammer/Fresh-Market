@@ -20,6 +20,11 @@ abstract class JsHelper {
     js.context.callMethod('reloadApp');
   }
 
+  static void cleanAuthCallbackUrl() {
+    final path = js.context['location']['pathname'] as String;
+    js.context['history'].callMethod('replaceState', [null, '', path]);
+  }
+
   static String getNotificationPermission() {
     if (js.context['Notification'] != null) {
       return js.context['Notification']['permission'] as String;
